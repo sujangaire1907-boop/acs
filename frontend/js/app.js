@@ -11,9 +11,7 @@ export function setTheme() {
   });
 }
 
-const API_BASE = window.location.port === "5500"
-  ? "http://127.0.0.1:8000"
-  : "";
+const API_BASE = "https://acs-tpyu.onrender.com";
 
 export function notice(id, message, type = "error") {
   const el = document.getElementById(id);

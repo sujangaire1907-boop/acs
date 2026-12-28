@@ -3,6 +3,7 @@ import os
 import smtplib
 import time
 from email.message import EmailMessage
+from typing import Literal
 from urllib.parse import parse_qs, urlencode, urlparse
 
 import requests
@@ -10,7 +11,7 @@ import jwt
 import pyotp
 from firebase_admin import auth, firestore
 from firebase_admin.exceptions import FirebaseError
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from google.api_core.exceptions import GoogleAPIError
 from google.auth.exceptions import GoogleAuthError
@@ -50,6 +51,15 @@ class ProfileUpdateRequest(BaseModel):
 
 class MfaCodeRequest(BaseModel):
     code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class AdminRoleUpdateRequest(BaseModel):
+    role: Literal["normal", "admin"]
+
+
+class AdminUserActionRequest(BaseModel):
+    reason: str = Field(default="", max_length=500)
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -107,19 +117,47 @@ def _firebase_error_code(response_data: dict) -> str:
     return ""
 
 
-def _authenticated_uid(request: Request) -> str:
+def _authenticated_claims(request: Request) -> dict:
     authorization = request.headers.get("authorization", "")
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not token:
         raise HTTPException(status_code=401, detail="Authentication required")
     try:
-        decoded = auth.verify_id_token(token)
+        return auth.verify_id_token(token)
     except (FirebaseError, ValueError) as error:
         raise HTTPException(status_code=401, detail="Invalid or expired session") from error
+
+
+def _authenticated_uid(request: Request) -> str:
+    decoded = _authenticated_claims(request)
     uid = decoded.get("uid")
     if not isinstance(uid, str):
         raise HTTPException(status_code=401, detail="Invalid or expired session")
     return uid
+
+
+def _authenticated_admin_uid(request: Request) -> str:
+    decoded = _authenticated_claims(request)
+    uid = decoded.get("uid")
+    if not isinstance(uid, str):
+        raise HTTPException(status_code=401, detail="Invalid or expired session")
+    try:
+        user = auth.get_user(uid)
+    except (FirebaseError, GoogleAPIError, GoogleAuthError, OSError, ValueError) as error:
+        logger.exception("Unable to verify administrator role for %s", uid)
+        raise HTTPException(status_code=503, detail="Unable to verify administrator access") from error
+    claims = user.custom_claims or {}
+    if claims.get("role") != "admin" and (user.email or "").lower() not in _admin_email_allowlist():
+        raise HTTPException(status_code=403, detail="Administrator access required")
+    return uid
+
+
+def _admin_email_allowlist() -> set[str]:
+    return {
+        email.strip().lower()
+        for email in os.getenv("ADMIN_EMAILS", "").split(",")
+        if email.strip()
+    }
 
 
 def _verify_captcha(token: str) -> None:
@@ -241,12 +279,18 @@ def register(request: RegisterRequest) -> dict[str, str]:
         raise HTTPException(status_code=400, detail="Unable to create the account") from error
 
     try:
+        role = (
+            "admin"
+            if request.email.strip().lower() in _admin_email_allowlist()
+            else "normal"
+        )
         get_database().collection("users").document(user.uid).set(
             {
                 "fullName": request.fullName,
                 "username": request.username,
                 "email": request.email,
                 "accountStatus": "active",
+                "role": role,
                 "createdAt": firestore.SERVER_TIMESTAMP,
             }
         )
@@ -306,6 +350,26 @@ def login(
         logger.exception("Unable to load MFA settings for %s", uid)
         raise HTTPException(status_code=503, detail="Unable to load account security") from error
 
+    try:
+        firebase_user = auth.get_user(uid)
+    except (FirebaseError, GoogleAPIError, GoogleAuthError, OSError, ValueError) as error:
+        logger.exception("Unable to load account role for %s", uid)
+        raise HTTPException(status_code=503, detail="Unable to load account role") from error
+
+    account_email = firebase_user.email or profile.get("email") or ""
+    role = "admin" if (firebase_user.custom_claims or {}).get("role") == "admin" else "normal"
+    if account_email.strip().lower() in _admin_email_allowlist():
+        role = "admin"
+    if profile.get("role") != role:
+        try:
+            get_database().collection("users").document(uid).set(
+                {"role": role},
+                merge=True,
+            )
+        except (FirebaseError, GoogleAPIError, GoogleAuthError, OSError, ValueError) as error:
+            logger.exception("Unable to save role for %s", uid)
+            raise HTTPException(status_code=503, detail="Unable to load account role") from error
+
     if profile.get("mfaEnabled") is True:
         secret = profile.get("mfaSecret")
         if not isinstance(secret, str) or not secret:
@@ -321,8 +385,17 @@ def login(
             raise HTTPException(status_code=401, detail="Invalid authenticator code")
 
     try:
+        custom_claims = dict(firebase_user.custom_claims or {})
+        if custom_claims.get("role") != role:
+            custom_claims["role"] = role
+            auth.set_custom_user_claims(uid, custom_claims)
+    except (FirebaseError, GoogleAPIError, GoogleAuthError, OSError, ValueError) as error:
+        logger.exception("Unable to set role claims for %s", uid)
+        raise HTTPException(status_code=503, detail="Unable to load account role") from error
+
+    try:
         get_firebase_app()
-        custom_token = auth.create_custom_token(uid).decode("utf-8")
+        custom_token = auth.create_custom_token(uid, {"role": role}).decode("utf-8")
     except (FirebaseError, GoogleAPIError, GoogleAuthError, ValueError) as error:
         logger.exception("Unable to create Firebase sign-in token")
         raise HTTPException(status_code=503, detail="Firebase sign-in is unavailable") from error
@@ -351,7 +424,8 @@ def login(
         ip_address = fastapi_request.client.host if fastapi_request.client else "Unknown"
     user_agent = fastapi_request.headers.get("user-agent", "Unknown")
     try:
-        _send_login_notification(login_request.email, ip_address, user_agent)
+        if account_email:
+            _send_login_notification(account_email, ip_address, user_agent)
     except (OSError, smtplib.SMTPException, ValueError):
         logger.exception("Unable to send login notification to %s", login_request.email)
 
@@ -481,6 +555,175 @@ def user_activity(request: Request) -> dict[str, list]:
         reverse=True,
     )
     return {"events": events[:5]}
+
+
+@app.get("/api/admin/users")
+def admin_list_users(
+    request: Request,
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=100, ge=1, le=100),
+) -> dict:
+    _authenticated_admin_uid(request)
+    try:
+        all_users = list(auth.list_users(max_results=1000).iterate_all())
+        start = (page - 1) * limit
+        page_users = all_users[start : start + limit]
+        database = get_database()
+        snapshots = database.get_all(
+            [database.collection("users").document(user.uid) for user in page_users]
+        )
+        profiles = {
+            snapshot.id: snapshot.to_dict() or {}
+            for snapshot in snapshots
+        }
+    except (FirebaseError, GoogleAPIError, GoogleAuthError, OSError, ValueError) as error:
+        logger.exception("Unable to list users for administrator")
+        raise HTTPException(status_code=503, detail="Unable to load users") from error
+
+    users = []
+    for user in page_users:
+        profile = profiles.get(user.uid, {})
+        metadata = user.user_metadata
+        role = (user.custom_claims or {}).get("role")
+        if (user.email or "").lower() in _admin_email_allowlist():
+            role = "admin"
+        users.append(
+            {
+                "uid": user.uid,
+                "email": user.email,
+                "fullName": profile.get("fullName") or user.display_name,
+                "displayName": user.display_name,
+                "role": role if role in {"normal", "admin"} else "normal",
+                "disabled": user.disabled,
+                "emailVerified": user.email_verified,
+                "mfaEnabled": profile.get("mfaEnabled") is True,
+                "createdAt": profile.get("createdAt") or metadata.creation_timestamp,
+                "lastLoginAt": profile.get("lastLoginAt") or metadata.last_sign_in_timestamp,
+            }
+        )
+    return {"users": users, "page": page, "limit": limit, "total": len(all_users)}
+
+
+@app.patch("/api/admin/users/{target_uid}/role")
+def admin_update_user_role(
+    target_uid: str,
+    update: AdminRoleUpdateRequest,
+    request: Request,
+) -> dict[str, str]:
+    admin_uid = _authenticated_admin_uid(request)
+    if target_uid == admin_uid and update.role != "admin":
+        raise HTTPException(status_code=400, detail="You cannot remove your own admin role")
+    try:
+        user = auth.get_user(target_uid)
+        if update.role == "normal" and (user.email or "").lower() in _admin_email_allowlist():
+            raise HTTPException(
+                status_code=400,
+                detail="Remove this email from ADMIN_EMAILS before changing its role",
+            )
+        get_database().collection("users").document(target_uid).set(
+            {"role": update.role},
+            merge=True,
+        )
+        claims = dict(user.custom_claims or {})
+        claims["role"] = update.role
+        auth.set_custom_user_claims(target_uid, claims)
+    except HTTPException:
+        raise
+    except (FirebaseError, GoogleAPIError, GoogleAuthError, OSError, ValueError) as error:
+        logger.exception("Unable to set role for user %s", target_uid)
+        raise HTTPException(status_code=503, detail="Unable to update user role") from error
+    return {"uid": target_uid, "role": update.role}
+
+
+def _record_admin_action(
+    admin_uid: str,
+    target_uid: str,
+    event_type: str,
+    reason: str,
+) -> None:
+    try:
+        get_database().collection("security_events").add(
+            {
+                "userId": target_uid,
+                "actorId": admin_uid,
+                "eventType": event_type,
+                "severity": "Warning",
+                "status": "Success",
+                "reason": reason,
+                "timestamp": firestore.SERVER_TIMESTAMP,
+            }
+        )
+    except (FirebaseError, GoogleAPIError, GoogleAuthError, OSError, ValueError):
+        logger.exception("Unable to record admin action %s for %s", event_type, target_uid)
+
+
+@app.post("/api/admin/users/{target_uid}/disable")
+def admin_disable_user(
+    target_uid: str,
+    action: AdminUserActionRequest,
+    request: Request,
+) -> dict[str, str]:
+    admin_uid = _authenticated_admin_uid(request)
+    if target_uid == admin_uid:
+        raise HTTPException(status_code=400, detail="You cannot disable your own account")
+    try:
+        auth.update_user(target_uid, disabled=True)
+    except (FirebaseError, GoogleAPIError, GoogleAuthError, OSError, ValueError) as error:
+        logger.exception("Unable to disable user %s", target_uid)
+        raise HTTPException(status_code=503, detail="Unable to disable account") from error
+    _record_admin_action(admin_uid, target_uid, "Account disabled by administrator", action.reason)
+    return {"uid": target_uid, "status": "disabled"}
+
+
+@app.post("/api/admin/users/{target_uid}/enable")
+def admin_enable_user(
+    target_uid: str,
+    action: AdminUserActionRequest,
+    request: Request,
+) -> dict[str, str]:
+    admin_uid = _authenticated_admin_uid(request)
+    try:
+        auth.update_user(target_uid, disabled=False)
+    except (FirebaseError, GoogleAPIError, GoogleAuthError, OSError, ValueError) as error:
+        logger.exception("Unable to enable user %s", target_uid)
+        raise HTTPException(status_code=503, detail="Unable to enable account") from error
+    _record_admin_action(admin_uid, target_uid, "Account enabled by administrator", action.reason)
+    return {"uid": target_uid, "status": "enabled"}
+
+
+@app.post("/api/admin/users/{target_uid}/reset-password")
+def admin_reset_user_password(target_uid: str, request: Request) -> dict[str, str]:
+    _authenticated_admin_uid(request)
+    try:
+        user = auth.get_user(target_uid)
+        if not user.email:
+            raise HTTPException(status_code=400, detail="User does not have an email address")
+        firebase_link = auth.generate_password_reset_link(user.email)
+        oob_code = parse_qs(urlparse(firebase_link).query).get("oobCode", [None])[0]
+        if not oob_code:
+            raise ValueError("Firebase reset link did not contain an action code")
+        reset_page = os.getenv(
+            "PASSWORD_RESET_URL",
+            "http://127.0.0.1:5500/frontend/reset-password.html",
+        )
+        separator = "&" if "?" in reset_page else "?"
+        reset_url = (
+            f"{reset_page}{separator}"
+            f"{urlencode({'mode': 'resetPassword', 'oobCode': oob_code})}"
+        )
+        _send_smtp_email(
+            user.email,
+            "Reset your SecureGate password",
+            "A password reset was requested by a SecureGate administrator.\n\n"
+            f"Reset your password: {reset_url}\n\n"
+            "If you were not expecting this, contact your administrator.",
+        )
+    except HTTPException:
+        raise
+    except (FirebaseError, OSError, smtplib.SMTPException, ValueError) as error:
+        logger.exception("Unable to send password reset to user %s", target_uid)
+        raise HTTPException(status_code=503, detail="Unable to send password reset email") from error
+    return {"status": "reset email sent"}
 
 
 @app.post("/api/auth/forgot-password")

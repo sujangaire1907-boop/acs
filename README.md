@@ -25,7 +25,8 @@ SecureGate is a security-focused authentication demo with a static HTML/CSS/Java
 
    ```sh
    python -m pip install -r backend/requirements.txt
-   python -m uvicorn backend.main:app --reload --env-file backend/.env
+   cd backend
+   python -m uvicorn main:app --reload --env-file .env
    ```
 
 4. In a separate terminal, serve the project root so the frontend is available under `/frontend`:
@@ -36,7 +37,7 @@ SecureGate is a security-focused authentication demo with a static HTML/CSS/Java
 
 5. Open [http://127.0.0.1:5500/frontend/index.html](http://127.0.0.1:5500/frontend/index.html).
 
-The backend runs at `http://127.0.0.1:8000`. Its health check is `/`, and interactive API documentation is available at `/docs`.
+The backend runs locally at `http://127.0.0.1:8000`. In production, the frontend uses `https://acs-tpyu.onrender.com`. The API health check is `/`, and interactive API documentation is available at `/docs`.
 
 ## Backend environment
 
@@ -55,8 +56,17 @@ Set these values in `backend/.env`; never put private credentials in frontend fi
 | `SMTP_FROM` | Optional sender address; defaults to `SMTP_USERNAME` |
 | `MFA_CHALLENGE_SECRET` | Long, random signing key for short-lived MFA login challenges |
 | `PASSWORD_RESET_URL` | Frontend reset-password URL included in reset emails |
+| `ADMIN_EMAILS` | Comma-separated email allowlist for bootstrapping administrator accounts |
 
 Use your own project credentials and long random secrets. The repository ignores `.env` files and `backend/serviceAccountKey.json`.
+
+Public registrations receive the `normal` role unless their email is in
+`ADMIN_EMAILS`. Set that Render environment variable to a comma-separated list
+of initial administrator addresses. Once an allowlisted admin signs in, admins
+can promote or demote users from the User Management page. Role changes are
+enforced through Firebase Auth custom claims, not a role value supplied by the
+public registration form. Newly changed roles take effect for the user on
+their next sign-in.
 
 ## Main API routes
 
@@ -72,11 +82,16 @@ Use your own project credentials and long random secrets. The repository ignores
 | `POST` | `/api/user/mfa/setup` | Start authenticator enrollment |
 | `POST` | `/api/user/mfa/verify` | Verify the authenticator code and enable MFA |
 | `GET` | `/api/user/activity` | Read recent account activity |
+| `GET` | `/api/admin/users` | List accounts (admin only) |
+| `PATCH` | `/api/admin/users/{uid}/role` | Set a user's role to `normal` or `admin` (admin only) |
+| `POST` | `/api/admin/users/{uid}/disable` | Disable an account (admin only) |
+| `POST` | `/api/admin/users/{uid}/enable` | Re-enable an account (admin only) |
+| `POST` | `/api/admin/users/{uid}/reset-password` | Email an account password-reset link (admin only) |
 
 Authenticated user routes require a Firebase ID token in the `Authorization: Bearer` header.
 
 ## Notes
 
 - MFA secrets and user profiles are stored in Firestore. Configure Firestore security rules for your deployment and avoid using permissive development rules in production.
-- The frontend expects the development API on `127.0.0.1:8000` when served from port `5500`.
+- The frontend uses the Render API at `https://acs-tpyu.onrender.com` from both local and deployed pages.
 - Rotate credentials immediately if they are accidentally exposed; do not put real keys or passwords in documentation, source control, or issue reports.

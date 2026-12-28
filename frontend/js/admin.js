@@ -56,6 +56,11 @@ function renderUser(user) {
   identity.append(userCell);
   row.append(identity, createElement("td", user.email || "Email unavailable"));
 
+  const isAdmin = user.role === "admin";
+  const roleCell = createElement("td");
+  roleCell.append(createBadge(isAdmin ? "Admin" : "Normal", isAdmin ? "warning" : ""));
+  row.append(roleCell);
+
   const account = createElement("td");
   account.append(createBadge(user.disabled ? "Disabled" : "Active", user.disabled ? "danger" : "success"));
   row.append(account);
@@ -73,6 +78,11 @@ function renderUser(user) {
   group.append(user.disabled
     ? createActionButton(user, "enable", "Enable")
     : createActionButton(user, "disable", "Disable"));
+  group.append(createActionButton(
+    user,
+    isAdmin ? "set-normal" : "set-admin",
+    isAdmin ? "Set normal" : "Make admin"
+  ));
   group.append(createActionButton(user, "reset-password", "Reset password"));
   actions.append(group);
   row.append(actions);
@@ -82,14 +92,14 @@ function renderUser(user) {
 function renderUsers() {
   const query = search.value.trim().toLowerCase();
   const filtered = users.filter((user) =>
-    [user.uid, user.email, user.fullName, user.displayName]
+    [user.uid, user.email, user.fullName, user.displayName, user.role]
       .some((value) => String(value || "").toLowerCase().includes(query))
   );
   userTable.replaceChildren();
   if (!filtered.length) {
     const row = document.createElement("tr");
     const cell = createElement("td", query ? "No users match your search." : "No users found.", "table-state");
-    cell.colSpan = 8;
+    cell.colSpan = 9;
     row.append(cell);
     userTable.append(row);
   } else {
@@ -102,7 +112,7 @@ async function loadUsers() {
   userTable.replaceChildren();
   const loading = document.createElement("tr");
   const cell = createElement("td", "Loading user accounts…", "table-state");
-  cell.colSpan = 8;
+  cell.colSpan = 9;
   loading.append(cell);
   userTable.append(loading);
   try {
@@ -116,7 +126,7 @@ async function loadUsers() {
       ? "Administrator access is required to manage users."
       : "Unable to load users. Check the API connection and try again.";
     const errorCell = createElement("td", message, "table-state");
-    errorCell.colSpan = 8;
+    errorCell.colSpan = 9;
     row.append(errorCell);
     userTable.append(row);
     userCount.textContent = "";
@@ -128,13 +138,19 @@ function showAction(user, action) {
   selectedAction = { user, action };
   const actionName = action === "disable" ? "Disable account"
     : action === "enable" ? "Enable account"
-      : "Send password reset";
+      : action === "set-admin" ? "Grant administrator role"
+        : action === "set-normal" ? "Remove administrator role"
+          : "Send password reset";
   dialogTitle.textContent = actionName;
   dialogDescription.textContent = action === "disable"
     ? `This prevents ${user.email || user.uid} from signing in.`
     : action === "enable"
       ? `This allows ${user.email || user.uid} to sign in again.`
-      : `Firebase will send password reset instructions to ${user.email || user.uid}.`;
+      : action === "set-admin"
+        ? `This grants administrator access to ${user.email || user.uid}.`
+        : action === "set-normal"
+          ? `This removes administrator access from ${user.email || user.uid}.`
+          : `A password reset link will be sent to ${user.email || user.uid}.`;
   reason.value = "";
   dialog.showModal();
 }
@@ -150,6 +166,11 @@ async function submitAction() {
       await api(`${endpoint}/${action}`, {
         method: "POST",
         body: JSON.stringify({ reason: reason.value.trim() })
+      });
+    } else if (action === "set-admin" || action === "set-normal") {
+      await api(`${endpoint}/role`, {
+        method: "PATCH",
+        body: JSON.stringify({ role: action === "set-admin" ? "admin" : "normal" })
       });
     } else {
       await api(`${endpoint}/reset-password`, { method: "POST" });
@@ -169,7 +190,7 @@ async function submitAction() {
 document.querySelector("#logout").addEventListener("click", logout);
 document.querySelector("#refresh-users").addEventListener("click", loadUsers);
 document.querySelector("#export-users").addEventListener("click", () => {
-  const columns = ["uid", "fullName", "email", "disabled", "emailVerified", "mfaEnabled", "createdAt", "lastLoginAt"];
+  const columns = ["uid", "fullName", "email", "role", "disabled", "emailVerified", "mfaEnabled", "createdAt", "lastLoginAt"];
   const escapeCsv = (value) => {
     let text = String(value ?? "");
     if (/^[=+\-@]/.test(text)) text = `'${text}`;
