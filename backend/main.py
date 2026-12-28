@@ -16,8 +16,8 @@ from google.api_core.exceptions import GoogleAPIError
 from google.auth.exceptions import GoogleAuthError
 from pydantic import BaseModel, Field
 
-from backend.database import get_database
-from backend.database.connection import get_firebase_app
+from database import get_database
+from database.connection import get_firebase_app
 
 app = FastAPI(title="SecureGate API", version="0.1.0")
 logger = logging.getLogger(__name__)
