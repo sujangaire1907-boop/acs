@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign in | SecureGate</title>
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/global.css">
+  <link rel="stylesheet" href="./css/auth.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body>
+<main class="auth-shell">
+  <aside class="auth-visual" data-auth-panel="login">
+    <a class="brand" href="./index.html"><span class="brand-mark"><i data-lucide="shield"></i></span><span>SecureGate</span></a>
+    <div class="auth-message">
+      <svg class="auth-art" viewBox="0 0 420 260" role="img" aria-label="Secure authentication illustration">
+        <rect x="62" y="38" width="296" height="184" rx="24" fill="#fff" opacity=".06" stroke="#94a3b8"/>
+        <circle cx="210" cy="130" r="62" fill="#2563eb" opacity=".18"/>
+        <path d="M210 82l44 18v38c0 34-19 58-44 68-25-10-44-34-44-68v-38z" fill="none" stroke="#60a5fa" stroke-width="7"/>
+        <rect x="190" y="132" width="40" height="34" rx="6" fill="#fff"/><path d="M198 132v-11a12 12 0 0124 0v11" fill="none" stroke="#60a5fa" stroke-width="5"/>
+      </svg>
+      <h1>Security that stays with you.</h1>
+      <p>Use verified authentication and protect every secure session with modern identity controls.</p>
+    </div>
+  </aside>
+  <section class="auth-main">
+    <div class="auth-card">
+      <div class="auth-actions"><a href="./index.html"><i data-lucide="arrow-left"></i> Back to Home</a><button class="btn btn-secondary icon-btn" id="theme-toggle" type="button" aria-label="Toggle theme"><i data-lucide="moon"></i></button></div>
+      <h1>Welcome back</h1><p class="auth-lead">Sign in to access your SecureGate account.</p>
+      <div id="notice" class="notice"></div>
+      <form id="login-form" class="form-grid">
+        <div class="field"><label for="email">Email address</label><div class="input-wrap"><i data-lucide="mail"></i><input id="email" type="email" autocomplete="username" required></div><div class="field-error" id="email-error"></div></div>
+        <div class="field"><label for="password">Password</label><div class="input-wrap"><i data-lucide="lock-keyhole"></i><input id="password" type="password" autocomplete="current-password" required><button class="input-action" id="toggle-password" type="button" aria-label="Show password"><i data-lucide="eye"></i></button></div></div>
+        <div class="form-row"><label><input id="remember" type="checkbox"> Remember me</label><a href="./forgot-password.html">Forgot password?</a></div>
+        <button class="btn btn-primary" id="submit" type="submit">Sign In</button>
+      </form>
+      <p style="text-align:center;color:var(--text-secondary)">Don't have an account? <a href="./register.html" style="color:var(--primary);font-weight:700">Create account</a></p>
+    </div>
+  </section>
+</main>
+<script type="module">
+import { setTheme } from "./js/theme.js";
+import { api, initFirebase } from "./js/app.js";
+import { notify } from "./js/notifications.js";
+import { initialiseAuthPanel } from "./js/auth-panel.js";
+
+setTheme();
+initialiseAuthPanel("login");
+window.lucide?.createIcons();
+
+const form = document.querySelector("#login-form");
+const email = document.querySelector("#email");
+const password = document.querySelector("#password");
+const remember = document.querySelector("#remember");
+const submit = document.querySelector("#submit");
+const notice = document.querySelector("#notice");
+const togglePassword = document.querySelector("#toggle-password");
+
+togglePassword.addEventListener("click", () => {
+  const show = password.type === "password";
+  password.type = show ? "text" : "password";
+  togglePassword.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  togglePassword.innerHTML = `<i data-lucide="${show ? "eye-off" : "eye"}"></i>`;
+  window.lucide?.createIcons();
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  submit.disabled = true;
+  submit.textContent = "Signing in...";
+  notice.className = "notice";
+  try {
+    const { auth } = await initFirebase();
+    const firebaseAuth = auth.getAuth();
+    await auth.setPersistence(
+      firebaseAuth,
+      remember.checked ? auth.browserLocalPersistence : auth.browserSessionPersistence
+    );
+    let credential;
+    try {
+      const result = await api("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email: email.value, password: password.value })
+      });
+      if (result.mfaRequired) {
+        sessionStorage.setItem("securegate-mfa-challenge", result.challengeToken);
+        location.href = "./verify-mfa.html";
+        return;
+      }
+      credential = await auth.signInWithCustomToken(firebaseAuth, result.customToken);
+    } catch (error) {
+      if (error.message !== "MFA_REQUIRED") throw error;
+      credential = await auth.signInWithEmailAndPassword(firebaseAuth, email.value, password.value);
+    }
+    const user = credential.user;
+    if (!user.emailVerified) {
+      location.href = "./verify-email.html";
+      return;
+    }
+    const result = await user.getIdTokenResult(true);
+    location.href = result.claims.role === "admin" ? "./admin.html" : "./dashboard.html";
+  } catch (error) {
+    if (error.code === "auth/multi-factor-auth-required") {
+      notify("Complete MFA verification to continue.", "info", "Additional verification required");
+      location.href = "./verify-mfa.html";
+      return;
+    }
+    notice.className = "notice error";
+    notice.textContent = "Invalid email or password.";
+    notify("Check your email and password.", "error", "Sign-in failed");
+  } finally {
+    submit.disabled = false;
+    submit.textContent = "Sign In";
+  }
+});
+</script>
+</body>
+</html>

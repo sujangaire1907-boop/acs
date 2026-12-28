@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SecureGate - Secure Identity Management</title>
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/global.css">
+  <link rel="stylesheet" href="./css/landing.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body>
+  <header class="landing-nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#home" aria-label="SecureGate home">
+        <span class="brand-mark"><i data-lucide="shield"></i></span>
+        <span>SecureGate</span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary navigation">
+        <a href="#home">Home</a><a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a><a href="#about">About</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn btn-secondary icon-btn" id="theme-toggle" type="button" aria-label="Toggle theme">
+          <i data-lucide="moon"></i>
+        </button>
+        <button class="btn btn-secondary icon-btn menu-btn" id="menu-toggle" type="button" aria-label="Open navigation">
+          <i data-lucide="menu"></i>
+        </button>
+        <a class="btn btn-secondary" href="./login.html">Sign In</a>
+        <a class="btn btn-primary" href="./register.html">Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="home">
+    <section class="container hero">
+      <div>
+        <span class="eyebrow">SECURE IDENTITY MANAGEMENT</span>
+        <h1>Your identity.<br>Your security.</h1>
+        <p class="hero-copy">SecureGate protects your digital identity through intelligent password validation, secure authentication, human verification and two-factor authentication.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="./register.html">Create Account</a>
+          <a class="btn btn-secondary" href="./login.html">Sign In</a>
+        </div>
+        <div class="trust-row">
+          <span><i data-lucide="circle-check"></i> Secure authentication</span>
+          <span><i data-lucide="circle-check"></i> Privacy-focused design</span>
+          <span><i data-lucide="circle-check"></i> Two-factor protection</span>
+        </div>
+      </div>
+      <svg class="hero-art" viewBox="0 0 520 520" role="img" aria-label="Secure identity protection illustration">
+        <rect x="62" y="62" width="396" height="396" rx="48" fill="var(--primary-light)" stroke="var(--border)"/>
+        <circle cx="260" cy="260" r="146" fill="var(--surface)" stroke="var(--border)"/>
+        <path d="M260 148l78 31v65c0 60-34 104-78 122-44-18-78-62-78-122v-65z" fill="var(--primary)" opacity=".14"/>
+        <path d="M260 148l78 31v65c0 60-34 104-78 122-44-18-78-62-78-122v-65z" fill="none" stroke="var(--primary)" stroke-width="8"/>
+        <rect x="225" y="238" width="70" height="58" rx="10" fill="var(--surface)" stroke="var(--primary)" stroke-width="7"/>
+        <path d="M238 238v-18a22 22 0 0 1 44 0v18" fill="none" stroke="var(--primary)" stroke-width="7"/>
+        <circle cx="260" cy="267" r="7" fill="var(--primary)"/>
+        <path d="M260 274v9" stroke="var(--primary)" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="118" cy="186" r="38" fill="var(--surface)" stroke="var(--border)" stroke-width="3"/>
+        <circle cx="402" cy="186" r="38" fill="var(--surface)" stroke="var(--border)" stroke-width="3"/>
+        <circle cx="118" cy="334" r="38" fill="var(--surface)" stroke="var(--border)" stroke-width="3"/>
+        <circle cx="402" cy="334" r="38" fill="var(--surface)" stroke="var(--border)" stroke-width="3"/>
+        <path d="M156 186h30M334 186h30M156 334h30M334 334h30" stroke="var(--primary)" stroke-width="5" stroke-dasharray="8 8"/>
+        <circle cx="118" cy="186" r="15" fill="var(--primary)" opacity=".15"/><circle cx="402" cy="186" r="15" fill="var(--success)" opacity=".15"/>
+        <circle cx="118" cy="334" r="15" fill="var(--info)" opacity=".15"/><circle cx="402" cy="334" r="15" fill="var(--warning)" opacity=".15"/>
+      </svg>
+    </section>
+
+    <section class="section section-alt" id="features">
+      <div class="container">
+        <div class="section-heading"><span class="eyebrow">PROTECTION</span><h2>Security built into every step.</h2><p>Essential security controls designed to protect your account and reduce unauthorised access.</p></div>
+        <div class="feature-grid">
+          <article class="feature-card"><span class="feature-icon"><i data-lucide="key-round"></i></span><h3>Password Intelligence</h3><p>Real-time password strength analysis with personalised improvement recommendations.</p></article>
+          <article class="feature-card"><span class="feature-icon"><i data-lucide="shield-check"></i></span><h3>Two-Factor Authentication</h3><p>Add another layer of protection using authenticator applications.</p></article>
+          <article class="feature-card"><span class="feature-icon"><i data-lucide="bot-off"></i></span><h3>Human Verification</h3><p>CAPTCHA verification helps reduce automated account registration attempts.</p></article>
+          <article class="feature-card"><span class="feature-icon"><i data-lucide="lock-keyhole"></i></span><h3>Secure Authentication</h3><p>Firebase-powered authentication and secure account management.</p></article>
+          <article class="feature-card"><span class="feature-icon"><i data-lucide="mail-check"></i></span><h3>Email Verification</h3><p>Confirm email ownership before accessing protected application features.</p></article>
+          <article class="feature-card"><span class="feature-icon"><i data-lucide="activity"></i></span><h3>Security Monitoring</h3><p>Review account activity and important security events.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how-it-works"><div class="container">
+      <div class="section-heading"><span class="eyebrow">HOW IT WORKS</span><h2>Secure in three steps.</h2></div>
+      <div class="steps">
+        <article class="step"><span class="step-number">1</span><h3>Create your account</h3><p>Register using your email, username and a strong password.</p></article>
+        <article class="step"><span class="step-number">2</span><h3>Verify your identity</h3><p>Complete CAPTCHA and email verification.</p></article>
+        <article class="step"><span class="step-number">3</span><h3>Secure your account</h3><p>Enable two-factor authentication and manage your account security.</p></article>
+      </div>
+    </div></section>
+
+    <section class="section section-alt" id="about"><div class="container about-grid">
+      <div><span class="eyebrow">ABOUT SECUREGATE</span><h2>Identity security without unnecessary complexity.</h2><p class="hero-copy">SecureGate is a security-focused authentication platform that combines password strength evaluation, human verification, identity management and role-based access control.</p></div>
+      <div class="principles"><div class="principle">Least privilege</div><div class="principle">Defence in depth</div><div class="principle">Secure authentication</div><div class="principle">Privacy by design</div></div>
+    </div></section>
+
+    <section class="cta"><div class="container cta-inner"><div><h2>Take control of your account security.</h2><p>Create your account and explore a more secure authentication experience.</p></div><div><a class="btn btn-primary" href="./register.html">Create Account</a> <a class="btn" style="color:#fff;border-color:#475569" href="./login.html">Sign In</a></div></div></section>
+  </main>
+
+  <footer class="footer"><div class="container"><div class="footer-grid">
+    <div><a class="brand" href="#home"><span class="brand-mark"><i data-lucide="shield"></i></span><span>SecureGate</span></a><p>Secure identity and access management.</p></div>
+    <div><strong>Product</strong><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#about">About</a></div>
+    <div><strong>Account</strong><a href="./login.html">Login</a><a href="./register.html">Register</a></div>
+    <div><strong>Legal</strong><a href="./legal/privacy.html">Privacy Policy</a><a href="./legal/terms.html">Terms and Conditions</a></div>
+  </div><div class="footer-bottom">© 2026 SecureGate. All rights reserved.</div></div></footer>
+
+  <script type="module">
+    import { setTheme } from "./js/theme.js";
+    setTheme();
+    window.lucide?.createIcons();
+    const nav=document.querySelector("#nav-links"),menu=document.querySelector("#menu-toggle");
+    menu.addEventListener("click",()=>{nav.classList.toggle("open");menu.setAttribute("aria-expanded",nav.classList.contains("open"))});
+  </script>
+</body>
+</html>

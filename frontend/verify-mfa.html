@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two-factor verification | SecureGate</title><link rel="stylesheet" href="./css/variables.css"><link rel="stylesheet" href="./css/global.css"><link rel="stylesheet" href="./css/auth.css"><link rel="stylesheet" href="./css/responsive.css"></head>
+<body><main class="auth-shell">
+<aside class="auth-visual" data-auth-panel="mfa"><a class="brand" href="./index.html"><span class="brand-mark">SG</span><span>SecureGate</span></a></aside>
+<section class="auth-main"><div class="auth-card"><div class="auth-actions"><a href="./login.html">Back to Sign In</a><button class="btn btn-secondary icon-btn" id="theme-toggle" type="button" aria-label="Toggle theme">◐</button></div>
+<h1>Two-factor verification</h1><p class="auth-lead">Enter the six-digit code from your authenticator application.</p><div id="notice" class="notice"></div>
+<form id="mfa-form" class="form-grid"><div class="field"><label for="code">Authenticator code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div><button id="verify" class="btn btn-primary" type="submit">Verify</button></form>
+</div></section></main>
+<script type="module">
+import{setTheme}from"./js/theme.js";import{api,initFirebase}from"./js/app.js";import{initialiseAuthPanel}from"./js/auth-panel.js";
+setTheme();initialiseAuthPanel("mfa");
+document.querySelector("#mfa-form").addEventListener("submit",async(event)=>{
+event.preventDefault();const button=document.querySelector("#verify");const notice=document.querySelector("#notice");button.disabled=true;button.textContent="Verifying...";
+try{const{auth}=await initFirebase();const firebaseAuth=auth.getAuth();await auth.setPersistence(firebaseAuth,auth.browserLocalPersistence);
+const challengeToken=sessionStorage.getItem("securegate-mfa-challenge");
+if(!challengeToken)throw new Error("Your MFA challenge expired. Sign in again.");
+const result=await api("/api/auth/login",{method:"POST",body:JSON.stringify({email:"",password:"",challengeToken,mfaCode:document.querySelector("#code").value})});
+const credential=await auth.signInWithCustomToken(firebaseAuth,result.customToken);
+sessionStorage.removeItem("securegate-mfa-challenge");
+if(!credential.user.emailVerified)throw new Error("Verify your email address before continuing.");
+const token=await credential.user.getIdTokenResult(true);
+location.href=token.claims.role==="admin"?"./admin.html":"./dashboard.html";
+}catch(error){notice.className="notice error";notice.textContent=error.message==="This account does not require an MFA challenge. Sign in normally."?error.message:"Unable to verify sign-in. Check your credentials and authenticator code."}
+finally{button.disabled=false;button.textContent="Verify"}
+});
+</script></body></html>

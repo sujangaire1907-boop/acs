@@ -1,0 +1,87 @@
+.auth-shell { min-height:100vh; display:grid; grid-template-columns:minmax(360px,45fr) minmax(0,55fr); }
+.auth-visual { position:relative; display:flex; flex-direction:column; justify-content:space-between; padding:36px 48px; background:radial-gradient(circle at 20% 20%, rgba(59,130,246,.22), transparent 32%), var(--sidebar); color:#fff; overflow:hidden; }
+.auth-visual::after { content:"";position:absolute;width:420px;height:420px;border:1px solid rgba(255,255,255,.08);border-radius:50%;right:-180px;bottom:-180px; }
+.auth-visual .brand { color:#fff; }
+.auth-message { max-width:430px; position:relative; z-index:1; margin:auto 0; }
+.auth-message h1 { font-size:44px; line-height:1.1; letter-spacing:-.03em; }
+.auth-message p { color:#cbd5e1;line-height:1.7; }
+.auth-art { width:min(420px,100%); margin:32px auto; }
+.auth-main { display:grid; place-items:center; padding:24px 32px; background:var(--background); }
+.auth-card { width:min(680px,100%); padding:28px; background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); }
+.auth-actions { display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;font-size:14px; }
+.auth-actions a { color:var(--text-secondary);text-decoration:none; }
+.auth-card h1 { font-size:32px;margin:0 0 8px; }
+.auth-lead { color:var(--text-secondary);margin:0 0 28px;line-height:1.6; }
+.form-grid { display:grid;gap:16px; }
+.field label { display:block;margin-bottom:7px;font-size:14px;font-weight:650; }
+.input-wrap { position:relative; }
+.input-wrap > i,
+.input-wrap > svg {
+  position:absolute;
+  left:13px;
+  top:50%;
+  transform:translateY(-50%);
+  width:18px;
+  height:18px;
+  color:var(--text-secondary);
+  pointer-events:none;
+}
+.input-wrap input { width:100%;height:46px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);padding:10px 44px 10px 42px; }
+.input-wrap input:focus { border-color:var(--primary);outline:3px solid rgba(37,99,235,.12); }
+.input-action { position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--text-secondary);cursor:pointer;height:34px;width:34px;display:grid;place-items:center; }
+.field-error { min-height:18px;margin-top:5px;color:var(--error);font-size:12px; }
+.form-row { display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px; }
+.form-row a { color:var(--primary);text-decoration:none;font-weight:600; }
+.strength { margin-top:8px; }
+.strength-track { display:grid;grid-template-columns:repeat(5,1fr);gap:5px;height:7px; }
+.strength-track span { border-radius:99px;background:var(--border);transition:background-color 180ms ease, transform 180ms ease; }
+.strength-track span.active { background:var(--segment-color,var(--primary)); }
+.strength-meta { display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--text-secondary); }
+.criteria { display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0;color:var(--text-secondary);font-size:12px;list-style:none;padding:0; }
+.register-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; }
+.register-grid .span-two { grid-column:1 / -1; }
+.register-grid .field label { margin-bottom:4px; }
+.register-grid .input-wrap input { height:42px; }
+.register-grid .strength { margin-top:5px; }
+.register-grid .criteria { grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px 8px; margin:7px 0 0; font-size:11px; }
+.register-grid .recommendations { margin-top:4px; }
+.register-grid .btn { width:100%; }
+.register-card .auth-actions { margin-bottom:14px; }
+.register-card .auth-lead { margin-bottom:16px; }
+.register-card > h1 { font-size:28px; }
+.register-grid .captcha-field { min-width:0; align-self:center; }
+.register-grid .captcha-field iframe { max-width:100%; }
+.criterion { color:var(--text-secondary); }
+.criterion.met,.field-error.valid { color:var(--success); }
+.field-error.invalid { color:var(--error); }
+.recommendations { margin:8px 0 0;padding-left:18px;color:var(--text-secondary);font-size:12px;line-height:1.55; }
+.auth-art { animation:authFloat 6s ease-in-out infinite; }
+.security-art { width:min(460px,100%);height:auto;overflow:visible;pointer-events:none; }
+.security-art .orbit { fill:none;stroke:#3b82f6;stroke-opacity:.32;stroke-width:1.5;stroke-dasharray:6 9;transform-origin:230px 155px; }
+.security-art .orbit-one { animation:orbitSpin 34s linear infinite; }
+.security-art .orbit-two { stroke:#22c55e;stroke-opacity:.24;animation:orbitSpin 26s linear infinite reverse; }
+.security-art .orbit-line { fill:none;stroke:#60a5fa;stroke-opacity:.5;stroke-width:2;stroke-dasharray:4 7;animation:lineFlow 3s linear infinite; }
+.security-art .node { fill:#60a5fa;animation:nodePulse 2.2s ease-in-out infinite; }
+.security-art .node-two,.security-art .node-four { animation-delay:1s; }
+.security-art .float { animation:authFloat 5s ease-in-out infinite; }
+.security-art .float-right { animation-delay:1.1s; }
+.security-art .pulse { transform-origin:397px 237px;animation:nodePulse 1.8s ease-out infinite; }
+.security-art .particle { fill:#93c5fd;opacity:.8;animation:particleFloat 4s ease-in-out infinite; }
+.security-art .particle-b { animation-delay:1.4s; }.security-art .particle-c { animation-delay:2.1s; }
+.auth-features { display:flex;flex-wrap:wrap;gap:12px 20px;list-style:none;padding:0;margin:30px 0 0;color:#cbd5e1;font-size:12px; }
+.auth-features li::first-letter { color:#4ade80; }
+@keyframes orbitSpin { to { transform:rotate(360deg); } }
+@keyframes lineFlow { to { stroke-dashoffset:-22; } }
+@keyframes nodePulse { 50% { opacity:.5; } }
+@keyframes particleFloat { 50% { transform:translateY(-9px);opacity:.45; } }
+@keyframes authFloat {
+  0%,100% { transform:translateY(0); }
+  50% { transform:translateY(-8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-art,.security-art .orbit-one,.security-art .orbit-two,.security-art .orbit-line,.security-art .node,.security-art .float,.security-art .pulse,.security-art .particle { animation:none; }
+}
+@media (max-width: 1200px) and (min-width: 761px) {
+  .register-grid { grid-template-columns:1fr; }
+  .register-grid .span-two { grid-column:auto; }
+}

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>My Dashboard | SecureGate</title>
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/global.css">
+  <link rel="stylesheet" href="./css/dashboard.css">
+  <link rel="stylesheet" href="./css/user.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+</head>
+<body>
+  <div class="dashboard-shell user-shell">
+    <aside class="sidebar" id="user-sidebar">
+      <a class="brand" href="./dashboard.html"><span class="brand-mark">SG</span><span>SecureGate</span></a>
+      <div class="role-label">User Account</div>
+      <nav class="side-nav" aria-label="User navigation">
+        <a class="active" href="#overview">▦ &nbsp; Overview</a>
+        <a href="#profile">♙ &nbsp; My Profile</a>
+        <a href="#security">◇ &nbsp; Account Security</a>
+        <a href="#password">⚿ &nbsp; Change Password</a>
+        <a href="./setup-mfa.html">◉ &nbsp; Two-Factor Authentication</a>
+        <a href="#activity">≡ &nbsp; Login Activity</a>
+      </nav>
+      <div class="sidebar-footer"><button class="side-logout" id="logout" type="button">↪ &nbsp; Sign out</button></div>
+    </aside>
+
+    <main class="dashboard-main">
+      <header class="topbar">
+        <div class="topbar-actions">
+          <button class="icon-btn mobile-menu" id="sidebar-toggle" type="button" aria-label="Open navigation">☰</button>
+          <div class="breadcrumb"><span>SecureGate</span><span aria-hidden="true">/</span><strong>Overview</strong></div>
+        </div>
+        <button class="btn btn-secondary icon-btn" id="theme-toggle" type="button" aria-label="Toggle theme">◐</button>
+      </header>
+
+      <div class="content">
+        <section id="overview">
+          <div class="page-heading"><h1 id="welcome">Welcome back</h1><p>Manage your profile, monitor account activity and improve your security.</p></div>
+          <div class="stats-grid user-stats" aria-live="polite">
+            <article class="card stat-card"><div><span>Account status</span><strong id="account-status">Loading</strong></div><div class="stat-icon">●</div></article>
+            <article class="card stat-card"><div><span>Email verification</span><strong id="email-status">Loading</strong></div><div class="stat-icon">@</div></article>
+            <article class="card stat-card"><div><span>Two-factor authentication</span><strong id="mfa-status">Loading</strong></div><div class="stat-icon">◇</div></article>
+            <article class="card stat-card"><div><span>Last login</span><strong id="last-login">Not available</strong></div><div class="stat-icon">◷</div></article>
+          </div>
+          <div id="mfa-recommendation" class="security-banner" hidden>
+            <div><strong>Strengthen your account security</strong><p>Enable two-factor authentication for an additional verification step.</p></div>
+            <a class="btn btn-primary" href="./setup-mfa.html">Enable 2FA</a>
+          </div>
+          <section class="card completion-card">
+            <div class="section-title-row"><div><h2>Account security checklist</h2><p>Setup progress based on the security settings available to this account.</p></div><strong id="completion-count">—</strong></div>
+            <div class="completion-track" aria-hidden="true"><span id="completion-bar"></span></div>
+            <ul id="security-checklist" class="security-checklist"></ul>
+          </section>
+          <div class="user-columns">
+            <section id="profile" class="card user-section">
+              <div class="section-title-row"><div><h2>My Profile</h2><p>Update your name and username.</p></div></div>
+              <div id="profile-notice" class="notice"></div>
+              <form id="profile-form" class="user-form">
+                <div class="field"><label for="full-name">Full name</label><input id="full-name" maxlength="100" required></div>
+                <div class="field"><label for="username">Username</label><input id="username" pattern="[A-Za-z0-9_.-]{3,30}" required><small id="username-help">3–30 letters, numbers, dots, underscores or hyphens.</small></div>
+                <div class="field"><label for="account-email">Email address</label><input id="account-email" type="email" readonly></div>
+                <button class="btn btn-primary" type="submit">Save Profile</button>
+              </form>
+            </section>
+            <section id="security" class="card user-section">
+              <div class="section-title-row"><div><h2>Account Security</h2><p>Your current security options.</p></div></div>
+              <div class="security-options">
+                <div><span>Password</span><strong>Managed by Firebase Authentication</strong><a href="#password">Change password</a></div>
+                <div><span>Two-factor authentication</span><strong id="security-mfa-state">Loading</strong><a href="./setup-mfa.html" id="mfa-action">Manage 2FA</a></div>
+                <div><span>Email verification</span><strong id="security-email-state">Loading</strong><a href="./verify-email.html" id="verify-email-link" hidden>Verify email</a></div>
+              </div>
+            </section>
+          </div>
+
+          <section id="password" class="card user-section">
+            <div class="section-title-row"><div><h2>Change Password</h2><p>Reauthenticate with your current password before saving a new one.</p></div></div>
+            <div id="password-notice" class="notice"></div>
+            <form id="password-form" class="user-form password-form">
+              <div class="field"><label for="current-password">Current password</label><input id="current-password" type="password" autocomplete="current-password" required></div>
+              <div class="field"><label for="new-password">New password</label><input id="new-password" type="password" autocomplete="new-password" minlength="15" required>
+                <div class="strength"><div class="strength-track" id="change-strength-meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-strength-segment></span><span data-strength-segment></span><span data-strength-segment></span><span data-strength-segment></span><span data-strength-segment></span></div><div class="strength-meta"><strong id="change-strength-label">Enter a password</strong><span id="change-strength-score">0/100</span></div><ul id="change-checklist" class="criteria"></ul><ul id="change-recommendations" class="recommendations" aria-live="polite"></ul></div>
+              </div>
+              <div class="field"><label for="confirm-password">Confirm new password</label><input id="confirm-password" type="password" autocomplete="new-password" required><div id="change-confirm-message" class="field-error" aria-live="polite"></div></div>
+              <button class="btn btn-primary" type="submit">Update Password</button>
+            </form>
+          </section>
+
+          <section id="activity" class="card user-section">
+            <div class="section-title-row"><div><h2>Recent Login Activity</h2><p>Application-recorded events only; provider-side events may not all appear.</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>Event</th><th>Severity</th><th>Result</th><th>Date and time</th></tr></thead><tbody id="activity-body"><tr><td colspan="4" class="table-state">Loading activity…</td></tr></tbody></table></div>
+          </section>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="./js/user-dashboard.js"></script>
+</body>
+</html>

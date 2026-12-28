@@ -1,0 +1,7 @@
+fastapi
+firebase-admin
+pyotp
+PyJWT
+python-dotenv
+requests
+uvicorn[standard]

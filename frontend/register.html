@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Create account | SecureGate</title>
+  <link rel="stylesheet" href="./css/variables.css"><link rel="stylesheet" href="./css/global.css">
+  <link rel="stylesheet" href="./css/auth.css"><link rel="stylesheet" href="./css/responsive.css">
+  <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body><main class="auth-shell">
+<aside class="auth-visual" data-auth-panel="register"><a class="brand" href="./index.html"><span class="brand-mark"><i data-lucide="shield"></i></span><span>SecureGate</span></a></aside>
+<section class="auth-main"><div class="auth-card register-card">
+<div class="auth-actions"><a href="./index.html"><i data-lucide="arrow-left"></i> Back to Home</a><button class="btn btn-secondary icon-btn" id="theme-toggle" type="button" aria-label="Toggle theme"><i data-lucide="moon"></i></button></div>
+<h1>Create your account</h1><p class="auth-lead">Start your secure authentication experience.</p><div id="notice" class="notice"></div>
+<form id="register-form" class="form-grid register-grid">
+<div class="field"><label for="full-name">Full name</label><div class="input-wrap"><i data-lucide="user"></i><input id="full-name" minlength="2" maxlength="100" autocomplete="name" required></div></div>
+<div class="field"><label for="username">Username</label><div class="input-wrap"><i data-lucide="at-sign"></i><input id="username" pattern="[A-Za-z0-9_.-]{3,30}" autocomplete="username" required></div><div class="field-error" id="username-error"></div></div>
+<div class="field span-two"><label for="email">Email address</label><div class="input-wrap"><i data-lucide="mail"></i><input id="email" type="email" autocomplete="email" required></div></div>
+<div class="field span-two"><label for="password">Password</label><div class="input-wrap"><i data-lucide="lock-keyhole"></i><input id="password" type="password" minlength="15" autocomplete="new-password" required><button class="input-action" id="toggle-password" type="button" aria-label="Show password"><i data-lucide="eye"></i></button></div>
+<div class="strength"><div class="strength-track" id="strength-track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-strength-segment></span><span data-strength-segment></span><span data-strength-segment></span><span data-strength-segment></span><span data-strength-segment></span></div><div class="strength-meta"><strong id="strength-label" aria-live="polite">Enter a password</strong><span id="strength-score" aria-live="polite">0/100</span></div><ul class="criteria" id="criteria"></ul><ul class="recommendations" id="recommendations" aria-live="polite"></ul></div></div>
+<div class="field confirm-field"><label for="confirm-password">Confirm password</label><div class="input-wrap"><i data-lucide="lock-keyhole"></i><input id="confirm-password" type="password" autocomplete="new-password" required></div><div class="field-error" id="confirm-error"></div></div>
+<div class="captcha-field"><label style="display:block;margin-bottom:8px;font-weight:650">Human verification</label><div id="captcha"></div></div>
+<label class="span-two"><input id="terms" type="checkbox" required> I agree to the <a href="./legal/terms.html">Terms and Conditions</a> and <a href="./legal/privacy.html">Privacy Policy</a>.</label>
+<button class="btn btn-primary span-two" id="submit" type="submit">Create Account</button>
+</form><p style="text-align:center;color:var(--text-secondary)">Already have an account? <a href="./login.html" style="color:var(--primary);font-weight:700">Sign In</a></p>
+</div></section></main>
+<script type="module">
+import { setTheme } from "./js/theme.js";
+import { initFirebase, api, publicConfig } from "./js/app.js";
+import { notify } from "./js/notifications.js";
+import { initialisePasswordStrength } from "./js/password-strength.js";
+import { initialiseAuthPanel } from "./js/auth-panel.js";
+
+setTheme();
+initialiseAuthPanel("register");
+window.lucide?.createIcons();
+
+const form = document.querySelector("#register-form");
+const notice = document.querySelector("#notice");
+const submit = document.querySelector("#submit");
+const fullName = document.querySelector("#full-name");
+const username = document.querySelector("#username");
+const email = document.querySelector("#email");
+const password = document.querySelector("#password");
+const confirmPassword = document.querySelector("#confirm-password");
+const confirmError = document.querySelector("#confirm-error");
+const strengthLabel = document.querySelector("#strength-label");
+const strengthScore = document.querySelector("#strength-score");
+const strengthTrack = document.querySelector("#strength-track");
+const criteria = document.querySelector("#criteria");
+const recommendations = document.querySelector("#recommendations");
+const togglePassword = document.querySelector("#toggle-password");
+
+let captchaId = null;
+publicConfig().then((config) => {
+  if (config.recaptchaSiteKey && window.grecaptcha) {
+    grecaptcha.ready(() => {
+      captchaId = grecaptcha.render("captcha", { sitekey: config.recaptchaSiteKey });
+    });
+  }
+}).catch(() => {});
+
+togglePassword.addEventListener("click", () => {
+  const show = password.type === "password";
+  password.type = show ? "text" : "password";
+  togglePassword.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  togglePassword.innerHTML = `<i data-lucide="${show ? "eye-off" : "eye"}"></i>`;
+  window.lucide?.createIcons();
+});
+
+const passwordStrength = initialisePasswordStrength({
+  password,
+  username,
+  email,
+  meter: strengthTrack,
+  label: strengthLabel,
+  score: strengthScore,
+  checklist: criteria,
+  recommendations,
+  confirmation: confirmPassword,
+  confirmationMessage: confirmError
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (password.value !== confirmPassword.value) {
+    notice.className = "notice error";
+    notice.textContent = "Passwords do not match.";
+    return;
+  }
+  const passwordResult = passwordStrength.getResult();
+  if (!passwordResult.mandatoryRequirementsMet) {
+    notice.className = "notice error";
+    if (!passwordResult.criteria.predictable) {
+      notice.textContent = "This password is easy to guess. Choose a more unpredictable password.";
+    } else {
+      notice.textContent = "Your password does not meet the mandatory security requirements.";
+    }
+    return;
+  }
+  if (!window.grecaptcha || captchaId === null || !grecaptcha.getResponse()) {
+    notice.className = "notice error";
+    notice.textContent = "Complete the CAPTCHA verification.";
+    return;
+  }
+
+  submit.disabled = true;
+  submit.textContent = "Creating account...";
+  try {
+    const captchaToken = grecaptcha.getResponse();
+    await api("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({
+        fullName: fullName.value,
+        username: username.value,
+        email: email.value,
+        password: password.value,
+        captchaToken
+      })
+    });
+    const { auth } = await initFirebase();
+    const firebaseAuth = auth.getAuth();
+    await auth.setPersistence(firebaseAuth, auth.browserLocalPersistence);
+    const credential = await auth.signInWithEmailAndPassword(firebaseAuth, email.value, password.value);
+    await auth.sendEmailVerification(credential.user);
+    notify("Check your email for a verification link.", "success", "Account created");
+    location.href = "./verify-email.html";
+  } catch (error) {
+    notice.className = "notice error";
+    notice.textContent = error.message === "An account with this email already exists"
+      ? "An account with this email already exists. Sign in or reset your password."
+      : error.message?.startsWith("CAPTCHA verification failed")
+        ? `${error.message}. Complete the CAPTCHA again.`
+        : error.message || "Unable to create account.";
+    notify(error.message || "Unable to create account.", "error", "Registration failed");
+    if (window.grecaptcha && captchaId !== null) grecaptcha.reset(captchaId);
+  } finally {
+    submit.disabled = false;
+    submit.textContent = "Create Account";
+    password.value = "";
+    confirmPassword.value = "";
+    passwordStrength.evaluate();
+  }
+});
+</script></body></html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two-factor authentication | SecureGate</title><link rel="stylesheet" href="./css/variables.css"><link rel="stylesheet" href="./css/global.css"><link rel="stylesheet" href="./css/auth.css"><link rel="stylesheet" href="./css/responsive.css"><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script></head>
+<body><main class="auth-shell">
+<aside class="auth-visual" data-auth-panel="mfa"><a class="brand" href="./index.html"><span class="brand-mark">SG</span><span>SecureGate</span></a></aside>
+<section class="auth-main"><div class="auth-card">
+<div class="auth-actions"><a href="./dashboard.html">Back to dashboard</a><button class="btn btn-secondary icon-btn" id="theme-toggle" type="button" aria-label="Toggle theme">◐</button></div>
+<h1>Add an extra layer of security.</h1><p class="auth-lead">Two-factor authentication helps protect your account even if someone discovers your password.</p>
+<div id="notice" class="notice"></div><ul><li>Additional account protection</li><li>Reduced risk of unauthorised access</li><li>Verification using an authenticator application</li></ul>
+<form id="reauthentication" class="form-grid">
+<div class="field"><label for="current-password">Current password</label><input id="current-password" type="password" autocomplete="current-password" required></div>
+<button id="start" class="btn btn-primary" type="submit">Continue to Authenticator Setup</button>
+</form>
+<div id="enrollment" hidden style="margin-top:20px"><h2>Scan the QR code</h2><p>Use Google Authenticator, Microsoft Authenticator or Authy.</p><div id="qr" aria-label="Authenticator setup QR code"></div><p>Manual setup key: <code id="key"></code> <button id="copy-key" type="button" class="btn btn-secondary">Copy key</button></p>
+<div class="field"><label for="code">Six-digit code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></div><button id="verify" class="btn btn-primary" type="button">Verify and Enable</button></div>
+<p><a href="./dashboard.html">Skip for Now</a></p>
+</div></section></main>
+<script type="module">
+import{setTheme}from"./js/theme.js";import{api,initFirebase}from"./js/app.js";import{initialiseAuthPanel}from"./js/auth-panel.js";
+setTheme();initialiseAuthPanel("mfa");
+let totpSecret;
+const form=document.querySelector("#reauthentication");const currentPassword=document.querySelector("#current-password");
+const startButton=document.querySelector("#start");
+startButton.disabled=true;
+async function ensureSignedIn(){
+const{auth}=await initFirebase();const firebaseAuth=auth.getAuth();
+await firebaseAuth.authStateReady();
+if(!firebaseAuth.currentUser){location.href="./login.html";return null}
+startButton.disabled=false;
+return{auth,firebaseAuth,user:firebaseAuth.currentUser};
+}
+ensureSignedIn().catch(()=>{location.href="./login.html"});
+form.addEventListener("submit",async(event)=>{
+event.preventDefault();const notice=document.querySelector("#notice");const button=document.querySelector("#start");button.disabled=true;
+try{
+const signedIn=await ensureSignedIn();
+if(!signedIn)return;
+const{auth,firebaseAuth,user}=signedIn;
+await firebaseAuth.authStateReady();
+const credential=auth.EmailAuthProvider.credential(user.email,currentPassword.value);
+await auth.reauthenticateWithCredential(user,credential);
+const setup=await api("/api/user/mfa/setup",{method:"POST"});
+totpSecret=setup.secret;
+document.querySelector("#key").textContent=setup.secret;
+document.querySelector("#qr").replaceChildren();
+if(window.QRCode)new QRCode(document.querySelector("#qr"),{text:setup.uri,width:190,height:190});
+document.querySelector("#enrollment").hidden=false;
+document.querySelector("#reauthentication").hidden=true;
+}catch(error){notice.className="notice error";notice.textContent=error.code==="auth/wrong-password"||error.code==="auth/invalid-credential"?"The current password is incorrect.":error.message||"Unable to start MFA enrollment."}
+finally{button.disabled=false}
+});
+document.querySelector("#copy-key").addEventListener("click",async()=>{if(totpSecret)await navigator.clipboard.writeText(totpSecret)});
+document.querySelector("#verify").addEventListener("click",async()=>{
+const notice=document.querySelector("#notice");const code=document.querySelector("#code").value;
+if(!totpSecret||!/^\d{6}$/.test(code)){notice.className="notice error";notice.textContent="Enter the six-digit code from your authenticator.";return}
+try{await api("/api/user/mfa/verify",{method:"POST",body:JSON.stringify({code})});notice.className="notice success";notice.textContent="Two-factor authentication enabled successfully.";totpSecret=null;setTimeout(()=>location.href="./dashboard.html",1200)}
+catch(error){notice.className="notice error";notice.textContent="The verification code is invalid or expired. Try again."}
+});
+</script></body></html>

@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.py[cod]
+*.venv/
+firebase-service-account*.json
+backend/serviceAccountKey.json

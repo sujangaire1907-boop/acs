@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verify email | SecureGate</title><link rel="stylesheet" href="./css/variables.css"><link rel="stylesheet" href="./css/global.css"><link rel="stylesheet" href="./css/auth.css"><link rel="stylesheet" href="./css/responsive.css"></head>
+<body><main class="auth-shell">
+<aside class="auth-visual" data-auth-panel="verify"><a class="brand" href="./index.html"><span class="brand-mark">SG</span><span>SecureGate</span></a></aside>
+<section class="auth-main"><div class="auth-card"><div class="auth-actions"><a href="./index.html">Back to Home</a><button class="btn btn-secondary icon-btn" id="theme-toggle" type="button" aria-label="Toggle theme">◐</button></div>
+<h1>Verify your email</h1><p class="auth-lead">Confirm your email address to continue to your secure account.</p><div id="notice" class="notice"></div>
+<p>Verification email sent to <strong id="user-email">your registered address</strong>.</p><div class="form-grid"><button id="check-verification" class="btn btn-primary" type="button">I Have Verified My Email</button><button id="resend-verification" class="btn btn-secondary" type="button">Resend Verification Email</button><button id="sign-out" class="btn btn-secondary" type="button">Sign Out</button></div>
+</div></section></main>
+<script type="module">
+import{setTheme}from"./js/theme.js";import{initFirebase}from"./js/app.js";import{initialiseAuthPanel}from"./js/auth-panel.js";
+setTheme();initialiseAuthPanel("verify");
+const notice=document.querySelector("#notice");
+const {auth}=await initFirebase();const firebaseAuth=auth.getAuth();const user=firebaseAuth.currentUser;
+if(user)document.querySelector("#user-email").textContent=user.email||"your registered address";
+document.querySelector("#check-verification").addEventListener("click",async()=>{if(!firebaseAuth.currentUser){notice.className="notice error";notice.textContent="Sign in to verify your email status.";return}await firebaseAuth.currentUser.reload();if(firebaseAuth.currentUser.emailVerified){notice.className="notice success";notice.textContent="Email verified. You can now secure your account.";setTimeout(()=>location.href="./setup-mfa.html",1000)}else{notice.className="notice error";notice.textContent="Email is not verified yet. Check your inbox and try again."}});
+let resendAt=0;document.querySelector("#resend-verification").addEventListener("click",async(event)=>{const button=event.currentTarget;if(Date.now()<resendAt)return;try{const current=firebaseAuth.currentUser;if(!current)throw new Error();await auth.sendEmailVerification(current);resendAt=Date.now()+60000;button.disabled=true;notice.className="notice success";notice.textContent="Verification email sent. You can request another in 60 seconds.";setTimeout(()=>{button.disabled=false},60000)}catch{notice.className="notice error";notice.textContent="Sign in again before requesting another verification email."}});
+document.querySelector("#sign-out").addEventListener("click",()=>auth.signOut(firebaseAuth).then(()=>location.href="./login.html"));
+</script></body></html>

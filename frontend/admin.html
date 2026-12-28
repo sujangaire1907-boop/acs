@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>User Management | SecureGate</title>
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/global.css">
+  <link rel="stylesheet" href="./css/dashboard.css">
+  <link rel="stylesheet" href="./css/admin.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+</head>
+<body>
+  <div class="dashboard-shell admin-shell">
+    <aside class="sidebar" id="admin-sidebar">
+      <a class="brand" href="./admin.html"><span class="brand-mark">SG</span><span>SecureGate</span></a>
+      <div class="role-label"><span class="role-dot"></span> Administrator</div>
+      <nav class="side-nav" aria-label="Administrator navigation">
+        <a class="active" href="#users">♙ &nbsp; User Management</a>
+        <a href="./dashboard.html">◎ &nbsp; My Profile</a>
+      </nav>
+      <div class="sidebar-footer"><button class="side-logout" id="logout" type="button">↪ &nbsp; Sign out</button></div>
+    </aside>
+
+    <main class="dashboard-main">
+      <header class="topbar">
+        <div class="topbar-actions">
+          <button class="icon-btn mobile-menu" id="sidebar-toggle" type="button" aria-label="Open navigation">☰</button>
+          <div class="breadcrumb"><span>SecureGate</span><span aria-hidden="true">/</span><strong>User Management</strong></div>
+        </div>
+        <button class="btn btn-secondary icon-btn" id="theme-toggle" type="button" aria-label="Toggle theme">◐</button>
+      </header>
+
+      <div class="content">
+        <section id="users" class="card admin-section">
+          <div class="heading-row section-heading">
+            <div><h1>User Management</h1><p>Search user accounts and manage supported account actions.</p></div>
+            <button class="btn btn-secondary" id="refresh-users" type="button">Refresh</button>
+          </div>
+          <div class="table-toolbar">
+            <label class="search-control"><span aria-hidden="true">⌕</span><input id="user-search" type="search" placeholder="Search name, email or UID" aria-label="Search users"></label>
+            <button class="btn btn-secondary" id="export-users" type="button">Export CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>User</th><th>Email</th><th>Account</th><th>Email verification</th><th>2FA</th><th>Registered</th><th>Last login</th><th>Actions</th></tr></thead>
+              <tbody id="users-body"><tr><td colspan="8" class="table-state">Loading users…</td></tr></tbody>
+            </table>
+          </div>
+          <p class="table-note" id="users-count" aria-live="polite"></p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="action-dialog" class="action-dialog">
+    <form method="dialog" id="action-form">
+      <button class="dialog-close" value="cancel" aria-label="Close dialog">×</button>
+      <p class="eyebrow">USER ACCOUNT</p>
+      <h2 id="dialog-title">Confirm action</h2>
+      <p id="dialog-description"></p>
+      <label for="action-reason">Reason <span>(optional)</span></label>
+      <textarea id="action-reason" rows="3" maxlength="500" placeholder="Add a reason for the audit record"></textarea>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" value="cancel">Cancel</button>
+        <button class="btn btn-primary" id="confirm-action" value="confirm">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="./js/admin.js"></script>
+</body>
+</html>
