@@ -62,11 +62,11 @@ Use your own project credentials and long random secrets. The repository ignores
 
 Public registrations receive the `normal` role unless their email is in
 `ADMIN_EMAILS`. Set that Render environment variable to a comma-separated list
-of initial administrator addresses. Once an allowlisted admin signs in, admins
-can promote or demote users from the User Management page. Role changes are
-enforced through Firebase Auth custom claims, not a role value supplied by the
-public registration form. Newly changed roles take effect for the user on
-their next sign-in.
+of initial administrator addresses. The user's Firestore `role` field is
+authoritative at login; project owners can set it to `admin` in the Firebase
+Console. The backend then synchronizes the Firebase Auth custom claim. Admins
+can also promote or demote users from User Management. Role changes take
+effect for the user on their next sign-in.
 
 ## Main API routes
 
@@ -92,6 +92,6 @@ Authenticated user routes require a Firebase ID token in the `Authorization: Bea
 
 ## Notes
 
-- MFA secrets and user profiles are stored in Firestore. Configure Firestore security rules for your deployment and avoid using permissive development rules in production.
+- MFA secrets, roles, and user profiles are stored in Firestore. Publish the repository's `firestore.rules` in Firebase Console before deployment; these rules deny direct client access while allowing the trusted backend Admin SDK to access data. Project owners can still edit documents in the Firebase Console.
 - The frontend uses the Render API at `https://acs-tpyu.onrender.com` from both local and deployed pages.
 - Rotate credentials immediately if they are accidentally exposed; do not put real keys or passwords in documentation, source control, or issue reports.

@@ -160,6 +160,22 @@ def _admin_email_allowlist() -> set[str]:
     }
 
 
+def _resolve_account_role(
+    profile: dict,
+    firebase_user: auth.UserRecord,
+) -> str:
+    email = (firebase_user.email or profile.get("email") or "").strip().lower()
+    if email in _admin_email_allowlist():
+        return "admin"
+
+    profile_role = profile.get("role")
+    if profile_role in {"normal", "admin"}:
+        return profile_role
+
+    claim_role = (firebase_user.custom_claims or {}).get("role")
+    return claim_role if claim_role in {"normal", "admin"} else "normal"
+
+
 def _verify_captcha(token: str) -> None:
     secret = os.getenv("RECAPTCHA_SECRET_KEY")
     if not secret:
@@ -357,9 +373,7 @@ def login(
         raise HTTPException(status_code=503, detail="Unable to load account role") from error
 
     account_email = firebase_user.email or profile.get("email") or ""
-    role = "admin" if (firebase_user.custom_claims or {}).get("role") == "admin" else "normal"
-    if account_email.strip().lower() in _admin_email_allowlist():
-        role = "admin"
+    role = _resolve_account_role(profile, firebase_user)
     if profile.get("role") != role:
         try:
             get_database().collection("users").document(uid).set(
@@ -584,16 +598,14 @@ def admin_list_users(
     for user in page_users:
         profile = profiles.get(user.uid, {})
         metadata = user.user_metadata
-        role = (user.custom_claims or {}).get("role")
-        if (user.email or "").lower() in _admin_email_allowlist():
-            role = "admin"
+        role = _resolve_account_role(profile, user)
         users.append(
             {
                 "uid": user.uid,
                 "email": user.email,
                 "fullName": profile.get("fullName") or user.display_name,
                 "displayName": user.display_name,
-                "role": role if role in {"normal", "admin"} else "normal",
+                "role": role,
                 "disabled": user.disabled,
                 "emailVerified": user.email_verified,
                 "mfaEnabled": profile.get("mfaEnabled") is True,
