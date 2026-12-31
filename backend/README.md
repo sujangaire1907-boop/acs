@@ -1,26 +1,103 @@
-# Backend
+# SecureGate Backend
 
-This FastAPI service provides the Firebase web configuration used by the frontend
-and a lazy Firestore connection for server-side routes.
+This directory contains the SecureGate FastAPI service. It is responsible for
+Firebase account operations, protected profile and MFA routes, Firestore access,
+reCAPTCHA verification, SMTP email, role claims, and administrator controls.
 
-## Run locally
+See the [root README](../README.md) for the complete architecture, Firebase
+setup, frontend setup, deployment, and data model.
 
-1. Configure the variables described in the root [README](../README.md) in
-   `backend/.env`.
-2. Put your Firebase Admin service-account key at
-   `backend/serviceAccountKey.json` (the default path), or set
-   `FIREBASE_SERVICE_ACCOUNT_PATH` in `backend/.env`. Never commit or share
-   that private key. Application Default Credentials can be used instead by
-   leaving the key out and configuring ADC in your environment.
-3. Install dependencies and start the API from the project root:
+## Entry point
 
-   ```sh
-   python -m pip install -r backend/requirements.txt
-   python -m uvicorn backend.main:app --reload --env-file backend/.env
-   ```
+The FastAPI application is declared in [main.py](./main.py):
 
-The API listens on `http://127.0.0.1:8000`. The frontend development server on
-port `5500` can access `/api/public-config`; the endpoint only returns Firebase's
-public web configuration. Check the Firestore connection with
-`GET /test/firestore`. Use `backend.database.get_database()` to access Firestore
-from server-side code.
+```python
+app = FastAPI(title="SecureGate API", version="0.1.0")
+```
+
+Start it from the repository root:
+
+```sh
+python -m uvicorn backend.main:app --reload --env-file backend/.env
+```
+
+## Local requirements
+
+- Python 3.10 or newer
+- Firebase Admin credentials or Application Default Credentials
+- Firebase Authentication and Cloud Firestore enabled
+- reCAPTCHA and SMTP configuration for registration and email flows
+
+Install dependencies:
+
+```sh
+python -m pip install -r backend/requirements.txt
+```
+
+## Configuration
+
+Create `backend/.env` using the variables documented in the
+[root README](../README.md#environment-variables).
+
+The Firebase client is initialized by
+[database/connection.py](./database/connection.py). It uses
+`FIREBASE_SERVICE_ACCOUNT_PATH` when set; otherwise it uses
+`backend/serviceAccountKey.json` if that file exists, and falls back to
+Application Default Credentials.
+
+Never commit `backend/serviceAccountKey.json` or `.env`.
+
+## Important endpoints
+
+| Path | Purpose |
+| --- | --- |
+| `GET /` | Health check |
+| `GET /docs` | Interactive OpenAPI documentation |
+| `GET /api/public-config` | Firebase Web and reCAPTCHA public configuration |
+| `POST /api/auth/register` | Register an account |
+| `POST /api/auth/login` | Password or MFA sign-in |
+| `POST /api/auth/forgot-password` | Password-reset request |
+| `GET/PATCH /api/user/profile` | Read or update a profile |
+| `GET /api/user/security` | Read verification and MFA status |
+| `POST /api/user/mfa/setup` | Begin MFA enrollment |
+| `POST /api/user/mfa/verify` | Verify and enable MFA |
+| `GET /api/user/activity` | Read recent security events |
+| `GET/PATCH/POST /api/admin/users/...` | Administrator user operations |
+| `GET /test/firestore` | Firestore connectivity check |
+
+Protected routes validate Firebase ID tokens with:
+
+```http
+Authorization: Bearer <Firebase ID token>
+```
+
+## Firestore access
+
+Use the shared database helper rather than initializing Firestore independently:
+
+```python
+from database import get_database
+
+database = get_database()
+snapshot = database.collection("users").document("uid").get()
+```
+
+The service uses these main collections:
+
+- `users` — profile, role, MFA, and login metadata
+- `security_events` — login and administrator activity
+- `_health_check` — no persistent data is required; used by the connectivity route
+
+The included [firestore.rules](../firestore.rules) denies direct browser access.
+The backend Firebase Admin SDK is the trusted application access path.
+
+## Development checks
+
+With the server running:
+
+```sh
+curl http://127.0.0.1:8000/
+curl http://127.0.0.1:8000/test/firestore
+```
+
+Open `http://127.0.0.1:8000/docs` to inspect request and response schemas.
